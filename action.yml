@@ -1,0 +1,78 @@
+name: repo-garden
+description: Grow an SVG garden from your git history and commit it, so your README shows which files bloom and which ones wilt.
+author: Lottup
+branding:
+  icon: feather
+  color: green
+
+inputs:
+  path:
+    description: Repository to read. Defaults to the workspace.
+    default: .
+  output:
+    description: Where to save the SVG, relative to the repository.
+    default: .github/garden.svg
+  theme:
+    description: dark or light.
+    default: dark
+  max:
+    description: How many plants to grow (1 to 200).
+    default: '60'
+  title:
+    description: Name shown on the garden. Defaults to owner/repo.
+    default: ''
+  commit:
+    description: Commit and push the SVG when it changes. Set to false to only generate it.
+    default: 'true'
+  message:
+    description: Commit message.
+    default: 'Water the garden [skip ci]'
+
+outputs:
+  changed:
+    description: true when the SVG changed.
+    value: ${{ steps.save.outputs.changed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Grow the garden
+      shell: bash
+      # Inputs go through env so nothing user supplied is ever pasted into the script.
+      env:
+        GARDEN_PATH: ${{ inputs.path }}
+        GARDEN_OUTPUT: ${{ inputs.output }}
+        GARDEN_THEME: ${{ inputs.theme }}
+        GARDEN_MAX: ${{ inputs.max }}
+        GARDEN_TITLE: ${{ inputs.title }}
+      run: |
+        args=("$GARDEN_PATH" --quiet --out "$GARDEN_OUTPUT" --theme "$GARDEN_THEME" --max "$GARDEN_MAX")
+        if [ -n "$GARDEN_TITLE" ]; then args+=(--title "$GARDEN_TITLE"); fi
+        if [ "$(git -C "$GARDEN_PATH" rev-parse --is-shallow-repository)" = "true" ]; then
+          echo "::warning::Shallow clone. Use fetch-depth: 0 in actions/checkout so the garden sees the whole history."
+        fi
+        node "$GITHUB_ACTION_PATH/bin/repo-garden.js" "${args[@]}"
+
+    - name: Commit the garden
+      id: save
+      shell: bash
+      env:
+        GARDEN_OUTPUT: ${{ inputs.output }}
+        GARDEN_COMMIT: ${{ inputs.commit }}
+        GARDEN_MESSAGE: ${{ inputs.message }}
+      run: |
+        git add -- "$GARDEN_OUTPUT"
+        if git diff --cached --quiet -- "$GARDEN_OUTPUT"; then
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          echo "The garden has not changed."
+          exit 0
+        fi
+        echo "changed=true" >> "$GITHUB_OUTPUT"
+        if [ "$GARDEN_COMMIT" != "true" ]; then
+          echo "Garden saved to $GARDEN_OUTPUT (not committed)."
+          exit 0
+        fi
+        git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "$GARDEN_MESSAGE" -- "$GARDEN_OUTPUT"
+        git push

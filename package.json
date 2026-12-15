@@ -1,0 +1,44 @@
+{
+  "name": "@lottup/repo-garden",
+  "version": "0.1.0",
+  "description": "Grow a garden from your git history. Busy files bloom, forgotten ones wilt. Terminal view, SVG for your README and a GitHub Action that keeps it growing.",
+  "type": "module",
+  "bin": {
+    "repo-garden": "bin/repo-garden.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "start": "node bin/repo-garden.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18.3"
+  },
+  "keywords": [
+    "git",
+    "garden",
+    "svg",
+    "readme",
+    "github-action",
+    "visualization",
+    "cli",
+    "terminal",
+    "git-history"
+  ],
+  "author": "Lottup",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lottup/repo-garden.git"
+  },
+  "homepage": "https://github.com/Lottup/repo-garden#readme",
+  "bugs": {
+    "url": "https://github.com/Lottup/repo-garden/issues"
+  }
+}
